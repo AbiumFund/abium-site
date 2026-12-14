@@ -1,0 +1,1379 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Abium API",
+    "version": "0.1.0",
+    "description": "API-шлюз между сайтом Abium и нодой сети. Сейчас работает в режиме testnet; без подключённой ноды отдаёт демо-данные (`demo: true`). ABM — расчётная единица внутри сети, testnet-ABM не имеют денежной ценности.",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Машиночитаемый код ошибки.",
+                "example": "VALIDATION_ERROR"
+              },
+              "message": {
+                "type": "string",
+                "description": "Описание ошибки на русском языке."
+              },
+              "details": {
+                "description": "Подробности по полям (для ошибок валидации).",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "path",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "requestId": {
+                "type": "string",
+                "description": "Идентификатор запроса для обращения в поддержку."
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "requestId"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "error"
+        ],
+        "additionalProperties": false,
+        "description": "Единый формат ошибки API."
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "degraded"
+            ],
+            "description": "Состояние сервиса."
+          },
+          "version": {
+            "type": "string",
+            "description": "Версия API-шлюза.",
+            "example": "0.1.0"
+          },
+          "apiVersion": {
+            "type": "string",
+            "const": "v1"
+          },
+          "uptimeSeconds": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "nodeClient": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "http"
+            ],
+            "description": "Активный адаптер ноды."
+          },
+          "nodeReachable": {
+            "type": "boolean",
+            "description": "Отвечает ли нода (или демо-адаптер)."
+          },
+          "time": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Дата и время в формате ISO 8601 (UTC)."
+          }
+        },
+        "required": [
+          "status",
+          "version",
+          "apiVersion",
+          "uptimeSeconds",
+          "nodeClient",
+          "nodeReachable",
+          "time"
+        ],
+        "additionalProperties": false,
+        "description": "Состояние API-шлюза."
+      },
+      "NodeInfo": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "node-1"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "validator",
+              "observer"
+            ],
+            "description": "Роль узла в сети."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "online",
+              "syncing",
+              "offline"
+            ]
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Последний известный узлу блок."
+          },
+          "version": {
+            "type": "string",
+            "description": "Версия ПО узла."
+          }
+        },
+        "required": [
+          "id",
+          "role",
+          "status",
+          "height",
+          "version"
+        ],
+        "additionalProperties": false,
+        "description": "Сведения об узле сети."
+      },
+      "NetworkStatus": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "mainnet"
+            ],
+            "description": "Режим сети. Сейчас — только testnet."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "online",
+              "degraded",
+              "offline"
+            ],
+            "description": "Общее состояние сети."
+          },
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Высота последнего блока."
+          },
+          "latestBlockHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "BLAKE3-хэш (64 hex-символа)."
+          },
+          "latestBlockTime": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Дата и время в формате ISO 8601 (UTC)."
+          },
+          "nodeCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Число известных узлов."
+          },
+          "nodesOnline": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "protocolVersion": {
+            "type": "string",
+            "description": "Версия протокола."
+          },
+          "averageBlockTimeMs": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Средний интервал между блоками, мс."
+          },
+          "nodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NodeInfo"
+            }
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "mock",
+              "node"
+            ],
+            "description": "Источник данных."
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "`true`, если данные получены от демо-адаптера, а не от реальной ноды."
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Дата и время в формате ISO 8601 (UTC)."
+          }
+        },
+        "required": [
+          "mode",
+          "status",
+          "height",
+          "latestBlockHash",
+          "latestBlockTime",
+          "nodeCount",
+          "nodesOnline",
+          "protocolVersion",
+          "averageBlockTimeMs",
+          "nodes",
+          "source",
+          "demo",
+          "updatedAt"
+        ],
+        "additionalProperties": false,
+        "description": "Сводное состояние сети."
+      },
+      "Block": {
+        "type": "object",
+        "properties": {
+          "height": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "BLAKE3-хэш (64 hex-символа)."
+          },
+          "parentHash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "BLAKE3-хэш (64 hex-символа)."
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Дата и время в формате ISO 8601 (UTC)."
+          },
+          "proposer": {
+            "type": "string",
+            "description": "Идентификатор узла, предложившего блок."
+          },
+          "txCount": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "transactions": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "description": "BLAKE3-хэш (64 hex-символа)."
+            },
+            "description": "Хэши транзакций блока."
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "`true`, если данные получены от демо-адаптера, а не от реальной ноды."
+          }
+        },
+        "required": [
+          "height",
+          "hash",
+          "parentHash",
+          "timestamp",
+          "proposer",
+          "txCount",
+          "transactions",
+          "demo"
+        ],
+        "additionalProperties": false,
+        "description": "Блок распределённого реестра."
+      },
+      "BlockList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Block"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "nextCursor": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -9007199254740991,
+                    "maximum": 9007199254740991
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Значение для параметра `before` следующей страницы или `null`."
+              }
+            },
+            "required": [
+              "limit",
+              "nextCursor"
+            ],
+            "additionalProperties": false
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "`true`, если данные получены от демо-адаптера, а не от реальной ноды."
+          }
+        },
+        "required": [
+          "items",
+          "pagination",
+          "demo"
+        ],
+        "additionalProperties": false,
+        "description": "Страница списка блоков (от новых к старым)."
+      },
+      "Wallet": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "pattern": "^abm1[0-9a-f]{40}$",
+            "description": "Адрес в сети Abium."
+          },
+          "balance": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Сумма в базовых единицах ABM."
+          },
+          "balanceFormatted": {
+            "type": "string",
+            "description": "Баланс в ABM с 8 знаками после точки.",
+            "example": "12.50000000"
+          },
+          "pendingOutgoing": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Сумма неподтверждённых исходящих переводов с комиссией."
+          },
+          "unit": {
+            "type": "string",
+            "const": "ABM"
+          },
+          "decimals": {
+            "type": "number",
+            "const": 8
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "testnet",
+              "mainnet"
+            ]
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "`true`, если данные получены от демо-адаптера, а не от реальной ноды."
+          },
+          "note": {
+            "type": "string",
+            "description": "Пояснение о статусе расчётной единицы."
+          }
+        },
+        "required": [
+          "address",
+          "balance",
+          "balanceFormatted",
+          "pendingOutgoing",
+          "unit",
+          "decimals",
+          "mode",
+          "demo",
+          "note"
+        ],
+        "additionalProperties": false,
+        "description": "Баланс адреса в сети."
+      },
+      "SubmitTransactionResponse": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "BLAKE3-хэш (64 hex-символа)."
+          },
+          "status": {
+            "type": "string",
+            "const": "pending"
+          },
+          "fee": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Сумма в базовых единицах ABM."
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Дата и время в формате ISO 8601 (UTC)."
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "`true`, если данные получены от демо-адаптера, а не от реальной ноды."
+          }
+        },
+        "required": [
+          "hash",
+          "status",
+          "fee",
+          "acceptedAt",
+          "demo"
+        ],
+        "additionalProperties": false,
+        "description": "Транзакция принята в обработку."
+      },
+      "Transaction": {
+        "type": "object",
+        "properties": {
+          "hash": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "BLAKE3-хэш (64 hex-символа)."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "confirmed",
+              "rejected"
+            ],
+            "description": "Статус транзакции."
+          },
+          "from": {
+            "type": "string",
+            "pattern": "^abm1[0-9a-f]{40}$",
+            "description": "Адрес в сети Abium."
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^abm1[0-9a-f]{40}$",
+            "description": "Адрес в сети Abium."
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Сумма в базовых единицах ABM."
+          },
+          "fee": {
+            "type": "string",
+            "pattern": "^\\d+$",
+            "description": "Сумма в базовых единицах ABM."
+          },
+          "blockHeight": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Высота блока или `null`, если ещё не включена."
+          },
+          "confirmations": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "description": "Дата и время в формате ISO 8601 (UTC)."
+          },
+          "demo": {
+            "type": "boolean",
+            "description": "`true`, если данные получены от демо-адаптера, а не от реальной ноды."
+          }
+        },
+        "required": [
+          "hash",
+          "status",
+          "from",
+          "to",
+          "amount",
+          "fee",
+          "blockHeight",
+          "confirmations",
+          "timestamp",
+          "demo"
+        ],
+        "additionalProperties": false,
+        "description": "Сведения о транзакции."
+      },
+      "ContactResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "message"
+        ],
+        "additionalProperties": false,
+        "description": "Заявка принята."
+      },
+      "SubmitTransactionRequest": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "pattern": "^abm1[0-9a-f]{40}$",
+            "description": "Адрес отправителя.",
+            "example": "abm1f3a9c2d4e5b6a7980123456789abcdef01234567"
+          },
+          "to": {
+            "type": "string",
+            "pattern": "^abm1[0-9a-f]{40}$",
+            "description": "Адрес получателя.",
+            "example": "abm1f3a9c2d4e5b6a7980123456789abcdef01234567"
+          },
+          "amount": {
+            "type": "string",
+            "pattern": "^\\d{1,30}$",
+            "description": "Сумма перевода в базовых единицах.",
+            "example": "150000000"
+          },
+          "fee": {
+            "type": "string",
+            "pattern": "^\\d{1,30}$",
+            "description": "Комиссия в базовых единицах.",
+            "example": "150000000"
+          },
+          "maxFee": {
+            "description": "Ограничение комиссии, заданное кошельком. Если `fee` больше — транзакция отклоняется.",
+            "type": "string",
+            "pattern": "^\\d{1,30}$",
+            "example": "150000000"
+          },
+          "changeAddress": {
+            "description": "Адрес для сдачи (change-output). По умолчанию — адрес отправителя.",
+            "type": "string",
+            "pattern": "^abm1[0-9a-f]{40}$",
+            "example": "abm1f3a9c2d4e5b6a7980123456789abcdef01234567"
+          },
+          "nonce": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991,
+            "description": "Порядковый номер транзакции отправителя."
+          },
+          "publicKey": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "Публичный ключ Ed25519 отправителя (32 байта, hex)."
+          },
+          "signature": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{128}$",
+            "description": "Подпись Ed25519 (64 байта, hex)."
+          },
+          "memo": {
+            "description": "Необязательный комментарий.",
+            "type": "string",
+            "maxLength": 140
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "amount",
+          "fee",
+          "nonce",
+          "publicKey",
+          "signature"
+        ],
+        "description": "Подписанная тестовая транзакция."
+      },
+      "ContactRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 100
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+          },
+          "organization": {
+            "type": "string",
+            "maxLength": 150
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "pilot",
+              "integration",
+              "research",
+              "other"
+            ],
+            "description": "`pilot` — пилотный проект, `integration` — интеграция, `research` — исследования, `other` — другое."
+          },
+          "message": {
+            "type": "string",
+            "minLength": 10,
+            "maxLength": 3000
+          },
+          "consent": {
+            "type": "boolean",
+            "const": true
+          },
+          "website": {
+            "description": "Служебное поле-ловушка для ботов. Должно оставаться пустым.",
+            "type": "string",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "topic",
+          "message",
+          "consent"
+        ],
+        "description": "Заявка из формы обратной связи."
+      }
+    }
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "getHealth",
+        "summary": "Состояние сервиса",
+        "tags": [
+          "Сервис"
+        ],
+        "description": "Проверка работоспособности API-шлюза и доступности ноды (или демо-адаптера).",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/network/status": {
+      "get": {
+        "operationId": "getNetworkStatus",
+        "summary": "Статус сети",
+        "tags": [
+          "Сеть"
+        ],
+        "description": "Высота последнего блока, число узлов, версия протокола и режим сети. Пока нода не подключена, возвращаются демо-данные (`demo: true`).",
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkStatus"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks": {
+      "get": {
+        "operationId": "listBlocks",
+        "summary": "Список блоков",
+        "tags": [
+          "Блоки"
+        ],
+        "description": "Блоки от новых к старым с курсорной пагинацией по высоте (`before`).",
+        "parameters": [
+          {
+            "schema": {
+              "default": 10,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50
+            },
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "description": "Размер страницы (1–50)."
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "example": 1024
+            },
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "description": "Курсор: вернуть блоки с высотой строго меньше указанной."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/latest": {
+      "get": {
+        "operationId": "getLatestBlock",
+        "summary": "Последний блок",
+        "tags": [
+          "Блоки"
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/blocks/{height}": {
+      "get": {
+        "operationId": "getBlockByHeight",
+        "summary": "Блок по высоте",
+        "tags": [
+          "Блоки"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991,
+              "example": 1024
+            },
+            "in": "path",
+            "name": "height",
+            "required": true,
+            "description": "Высота блока."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Block"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/wallets/{address}": {
+      "get": {
+        "operationId": "getWallet",
+        "summary": "Баланс адреса",
+        "tags": [
+          "Кошельки"
+        ],
+        "description": "Баланс адреса в testnet в базовых единицах и в ABM. Testnet-ABM не имеют денежной ценности.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^abm1[0-9a-f]{40}$",
+              "example": "abm1f3a9c2d4e5b6a7980123456789abcdef01234567"
+            },
+            "in": "path",
+            "name": "address",
+            "required": true,
+            "description": "Адрес в сети Abium: `abm1` + 40 hex-символов."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wallet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions": {
+      "post": {
+        "operationId": "submitTransaction",
+        "summary": "Отправить тестовую транзакцию",
+        "tags": [
+          "Транзакции"
+        ],
+        "description": "Принимает подписанный перевод, проверяет формат полей и ограничение комиссии (`maxFee` кошелька и предельную комиссию сети). Проверку подписи и расчёт сдачи выполняет нода.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitTransactionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Принято в обработку",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubmitTransactionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Конфликт: объект уже существует",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Запрос отклонён правилами сети",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/transactions/{hash}": {
+      "get": {
+        "operationId": "getTransaction",
+        "summary": "Статус транзакции",
+        "tags": [
+          "Транзакции"
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$",
+              "example": "6437b3ac38465133ffb63b75273a8db548c558465d79db03fd359c6cd5bd9d85"
+            },
+            "in": "path",
+            "name": "hash",
+            "required": true,
+            "description": "BLAKE3-хэш (64 hex-символа)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Успешный ответ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Transaction"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Объект не найден",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Нода недоступна",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/contact": {
+      "post": {
+        "operationId": "submitContactRequest",
+        "summary": "Отправить заявку",
+        "tags": [
+          "Обратная связь"
+        ],
+        "description": "Форма обратной связи сайта. Поле `website` — ловушка для ботов и должно оставаться пустым. Действует отдельный строгий лимит запросов.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Создано",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContactResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Ошибка валидации запроса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Превышен лимит запросов",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Внутренняя ошибка сервиса",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:4000",
+      "description": "Текущий сервер"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Сервис",
+      "description": "Служебные эндпоинты"
+    },
+    {
+      "name": "Сеть",
+      "description": "Состояние сети testnet"
+    },
+    {
+      "name": "Блоки",
+      "description": "Блоки распределённого реестра"
+    },
+    {
+      "name": "Кошельки",
+      "description": "Балансы адресов (testnet)"
+    },
+    {
+      "name": "Транзакции",
+      "description": "Отправка и статус тестовых транзакций"
+    },
+    {
+      "name": "Обратная связь",
+      "description": "Форма обратной связи сайта"
+    }
+  ]
+}
