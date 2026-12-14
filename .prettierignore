@@ -1,0 +1,11 @@
+node_modules
+dist
+.next
+coverage
+package-lock.json
+packages/api-client/openapi.json
+packages/api-client/src/schema.d.ts
+apps/web/test-results
+apps/web/playwright-report
+apps/api/data
+docs/screenshots
