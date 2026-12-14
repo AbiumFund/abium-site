@@ -7,11 +7,16 @@ export const metadata: Metadata = { title: 'Справочник API', descripti
 type Op = { summary?: string; description?: string; operationId?: string };
 
 export default function ApiReferencePage() {
+  const base = site.apiUrl || 'http://localhost:4000';
   const paths = spec.paths as unknown as Record<string, Record<string, Op>>;
   return (
     <div className="container-x py-16">
       <h1 className="font-display text-4xl font-bold tracking-tight md:text-5xl">Справочник API</h1>
-      <p className="mt-4 max-w-2xl text-fg-2">Сформирован из OpenAPI-спецификации шлюза. Интерактивная версия — <a className="text-accent-soft underline" href={`${site.apiUrl}/docs`}>{site.apiUrl}/docs</a>.</p>
+      <p className="mt-4 max-w-2xl text-fg-2">Сформирован из OpenAPI-спецификации шлюза. {site.apiUrl ? (
+          <>Интерактивная версия — <a className="text-accent-soft underline" href={`${site.apiUrl}/docs`}>{site.apiUrl}/docs</a>.</>
+        ) : (
+          <>Спецификация — <a className="text-accent-soft underline" href={`${site.repo}/blob/main/packages/api-client/openapi.json`}>openapi.json</a>; интерактивная версия открывается на <code className="font-mono">/docs</code> запущенного API.</>
+        )}</p>
       <div className="mt-10 space-y-5">
         {Object.entries(paths).flatMap(([path, ops]) =>
           Object.entries(ops).map(([method, op]) => (
@@ -23,7 +28,7 @@ export default function ApiReferencePage() {
               <h2 className="mt-3 font-display text-lg font-semibold">{op.summary}</h2>
               {op.description && <p className="mt-1 text-sm text-fg-2">{op.description}</p>}
               <pre className="mt-4 overflow-x-auto rounded-xl border border-line bg-[#0a101c] p-4 font-mono text-xs text-[#cfd8ea]">
-                {method === 'get' ? `curl ${site.apiUrl}${path}` : `curl -X POST ${site.apiUrl}${path} -H 'content-type: application/json' -d '{…}'`}
+                {method === 'get' ? `curl ${base}${path}` : `curl -X POST ${base}${path} -H 'content-type: application/json' -d '{…}'`}
               </pre>
             </section>
           )),

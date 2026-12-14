@@ -4,6 +4,11 @@ import type { NetworkStatus } from '@abium/api-client';
 import { Activity, Blocks, Clock, Server, RefreshCw } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '@/lib/api';
+import { demoNetworkStatus } from '@/lib/demo-network';
+import { site } from '@/lib/site';
+
+/** Без API (статическая версия сайта) статус считается в браузере. */
+const offlineDemo = !site.apiUrl;
 
 const STATUS = { online: 'Работает', degraded: 'Частично доступна', offline: 'Недоступна' } as const;
 const NODE = { online: 'в сети', syncing: 'синхронизация', offline: 'не в сети' } as const;
@@ -13,6 +18,10 @@ export function StatusClient() {
   const [failed, setFailed] = useState(false);
 
   const load = useCallback(async () => {
+    if (offlineDemo) {
+      setData(demoNetworkStatus());
+      return;
+    }
     try {
       const { data: status } = await api.GET('/api/v1/network/status');
       if (status) { setData(status); setFailed(false); } else setFailed(true);
@@ -49,7 +58,7 @@ export function StatusClient() {
     <div aria-live="polite">
       {data.demo && (
         <p className="mb-6 rounded-xl border border-amber-300/30 bg-amber-300/10 p-4 text-sm text-amber-100">
-          <strong>Демо-данные.</strong> Нода ещё не подключена к сайту: значения генерируются демо-адаптером API и не отражают реальное состояние закрытого testnet.
+          <strong>Демо-данные.</strong> Нода ещё не подключена к сайту: значения {offlineDemo ? 'вычисляются в браузере' : 'генерируются демо-адаптером API'} и не отражают реальное состояние закрытого testnet.
         </p>
       )}
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

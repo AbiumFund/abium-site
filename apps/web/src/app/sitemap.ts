@@ -1,4 +1,6 @@
 import type { MetadataRoute } from 'next';
+
+export const dynamic = 'force-static';
 import { DOC_SLUGS } from '@/lib/docs';
 import { site } from '@/lib/site';
 

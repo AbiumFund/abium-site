@@ -64,8 +64,11 @@ export default function AboutPage() {
         <div className="md:col-span-4">
           <h2 id="contact-title" className="font-display text-3xl font-bold tracking-tight">Связаться</h2>
           <p className="mt-3 text-fg-2">Пилоты, интеграции, исследования — напишите, и мы ответим.</p>
-          {/* TODO: заменить адрес почты на реальный */}
-          <p className="mt-6 text-sm text-fg-2">Почта: <a className="text-accent-soft underline" href={`mailto:${site.email}`}>{site.email}</a></p>
+          {/* TODO: добавить реальный адрес почты команды (site.email), когда он появится */}
+          <p className="mt-6 text-sm text-fg-2">
+            Также можно написать через{' '}
+            <a className="text-accent-soft underline" href={`${site.repo}/issues`} rel="noopener noreferrer">обращения на GitHub</a>.
+          </p>
         </div>
         <div className="md:col-span-8"><ContactForm /></div>
       </section>

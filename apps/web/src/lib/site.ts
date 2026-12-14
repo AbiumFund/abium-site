@@ -2,7 +2,9 @@
 export const site = {
   name: 'Abium',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+  /** Адрес API. Пустая строка — API нет (статическая версия), сайт работает на демо-данных. */
   apiUrl: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000',
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? '',
   // TODO: заменить на реальный адрес почты команды.
   email: 'team@abium.example',
   repo: 'https://github.com/AbiumFund/abium-site',

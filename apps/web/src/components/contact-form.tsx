@@ -3,12 +3,28 @@
 import { errorMessage } from '@abium/api-client';
 import { useState } from 'react';
 import { api } from '@/lib/api';
+import { site } from '@/lib/site';
 
 type State = { kind: 'idle' | 'sending' | 'ok' | 'error'; message?: string };
 const field = 'w-full rounded-xl border border-line bg-bg-2 px-4 py-3 text-fg placeholder:text-fg-2/60 focus:border-accent';
 
 export function ContactForm() {
   const [state, setState] = useState<State>({ kind: 'idle' });
+
+  if (!site.apiUrl) {
+    return (
+      <div className="card p-6 md:p-8">
+        <p className="font-semibold text-fg">Форма заработает после подключения API</p>
+        <p className="mt-2 text-fg-2">
+          Это статическая версия сайта без серверной части. Пока напишите нам через обращение в
+          репозитории проекта на GitHub.
+        </p>
+        <a href={`${site.repo}/issues/new`} className="btn btn-primary mt-6" rel="noopener noreferrer">
+          Написать на GitHub
+        </a>
+      </div>
+    );
+  }
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();

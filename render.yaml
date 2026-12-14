@@ -1,0 +1,19 @@
+# Render Blueprint для API-шлюза: https://render.com/docs/blueprint-spec
+# Развёртывание требует аккаунта Render; после него укажите адрес API
+# в переменной репозитория API_URL (Settings → Variables), чтобы сайт на GitHub Pages ходил в API.
+services:
+  - type: web
+    name: abium-api
+    runtime: docker
+    dockerfilePath: apps/api/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_CLIENT
+        value: mock
+      - key: CORS_ORIGINS
+        value: https://abiumfund.github.io
+      - key: TRUST_PROXY
+        value: 'true'
+      - key: DATA_DIR
+        value: /tmp/abium-data

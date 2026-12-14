@@ -35,6 +35,13 @@ export function getDoc(slug: string): Doc | null {
         if (depth === 2 || depth === 3) headings.push({ id, text: text.replace(/<[^>]+>/g, ''), level: depth });
         return `<h${depth} id="${id}">${text}</h${depth}>`;
       },
+      link({ href, title, tokens }) {
+        const text = this.parser.parseInline(tokens);
+        const base = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+        const url = href.startsWith('/') ? `${base}${href}` : href;
+        const external = /^https?:/.test(href);
+        return `<a href="${url}"${title ? ` title="${title}"` : ''}${external ? ' rel="noopener noreferrer"' : ''}>${text}</a>`;
+      },
     },
   });
   const html = marked.parse(content, { async: false }) as string;
