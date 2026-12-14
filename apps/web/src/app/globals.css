@@ -1,0 +1,96 @@
+@import 'tailwindcss';
+
+/* Дизайн-токены Abium. Тёмная тема — основная; светлую можно добавить,
+   переопределив переменные в [data-theme='light']. */
+:root {
+  --bg: #0b1220;
+  --bg-2: #0f1a2e;
+  --card: #131f36;
+  --fg: #e8ecf4;
+  --fg-2: #a8b3c7;
+  --accent: #5b8cff;
+  --accent-soft: #8fb0ff;
+  --line: rgb(255 255 255 / 0.1);
+  --hippo: #8ea3d6;
+  --hippo-light: #b9c7ec;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-2: var(--bg-2);
+  --color-card: var(--card);
+  --color-fg: var(--fg);
+  --color-fg-2: var(--fg-2);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-line: var(--line);
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-display: var(--font-manrope), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html { background: var(--bg); color: var(--fg); scroll-behavior: smooth; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+::selection { background: rgb(91 140 255 / 0.35); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+
+.container-x { margin-inline: auto; max-width: 1200px; padding-inline: 1.25rem; }
+@media (min-width: 768px) { .container-x { padding-inline: 2rem; } }
+
+.glow { background: radial-gradient(60% 50% at 50% 0%, rgb(91 140 255 / 0.18), transparent 70%); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 1.25rem; }
+.btn { display: inline-flex; align-items: center; gap: .5rem; border-radius: 999px; padding: .75rem 1.25rem; font-weight: 600; transition: all .2s; }
+.btn-primary { background: var(--accent); color: #0b1220; }
+.btn-primary:hover { background: var(--accent-soft); box-shadow: 0 0 32px rgb(91 140 255 / .35); }
+.btn-ghost { border: 1px solid var(--line); color: var(--fg); }
+.btn-ghost:hover { border-color: rgb(91 140 255 / .6); background: rgb(91 140 255 / .08); }
+
+/* Появление при скролле (без JS-библиотек, уважает reduced motion) */
+.reveal { animation: reveal .7s ease both; animation-timeline: view(); animation-range: entry 0% cover 25%; }
+@keyframes reveal { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* Бегемотик */
+.hippo { transform-origin: 50% 90%; }
+.hippo-float { animation: hippo-float 4.5s ease-in-out infinite; }
+.hippo-body { animation: hippo-breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.hippo-eyes { animation: hippo-blink 5s infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.hippo-ear-l { animation: hippo-ear 6s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+.hippo-ear-r { animation: hippo-ear 6s ease-in-out infinite 0.4s; transform-box: fill-box; transform-origin: 50% 100%; }
+.hippo-ripple { animation: hippo-ripple 3s ease-out infinite; transform-box: fill-box; transform-origin: 50% 50%; }
+.hippo-ripple-2 { animation-delay: 1.5s; }
+.hippo-pendant { animation: hippo-pulse 2.4s ease-in-out infinite; }
+.hippo-jump { animation: hippo-jump .6s ease; }
+@keyframes hippo-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+@keyframes hippo-breathe { 0%,100% { transform: scale(1,1); } 50% { transform: scale(1.015,1.03); } }
+@keyframes hippo-blink { 0%,92%,100% { transform: scaleY(1); } 95% { transform: scaleY(0.1); } }
+@keyframes hippo-ear { 0%,85%,100% { transform: rotate(0); } 90% { transform: rotate(-14deg); } 95% { transform: rotate(8deg); } }
+@keyframes hippo-ripple { from { opacity: .6; transform: scale(.6); } to { opacity: 0; transform: scale(1.4); } }
+@keyframes hippo-pulse { 0%,100% { opacity: .75; } 50% { opacity: 1; } }
+@keyframes hippo-jump { 0%,100% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-18px) rotate(-3deg); } 70% { transform: translateY(0) rotate(2deg); } }
+
+.node-pulse { animation: node-pulse 4s ease-in-out infinite; }
+@keyframes node-pulse { 0%,100% { opacity: .25; } 50% { opacity: .9; } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Типографика документации */
+.prose { color: var(--fg-2); line-height: 1.75; max-width: 72ch; }
+.prose h1 { font-family: var(--font-display); color: var(--fg); font-size: 2.25rem; font-weight: 700; line-height: 1.2; margin: 0 0 1rem; letter-spacing: -0.02em; }
+.prose h2 { font-family: var(--font-display); color: var(--fg); font-size: 1.5rem; font-weight: 700; margin: 2.5rem 0 .75rem; scroll-margin-top: 6rem; }
+.prose h3 { color: var(--fg); font-size: 1.15rem; font-weight: 600; margin: 1.75rem 0 .5rem; scroll-margin-top: 6rem; }
+.prose p, .prose ul, .prose ol, .prose table, .prose pre, .prose blockquote { margin: 0 0 1.1rem; }
+.prose ul { list-style: disc; padding-left: 1.4rem; }
+.prose ol { list-style: decimal; padding-left: 1.4rem; }
+.prose li { margin: .3rem 0; }
+.prose a { color: var(--accent-soft); text-decoration: underline; text-underline-offset: 3px; }
+.prose strong { color: var(--fg); }
+.prose code { font-family: var(--font-mono); font-size: .875em; background: rgb(255 255 255 / .06); border: 1px solid var(--line); border-radius: 6px; padding: .1rem .35rem; color: var(--fg); }
+.prose pre { background: #0a101c; border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.1rem; overflow-x: auto; }
+.prose pre code { background: none; border: 0; padding: 0; font-size: .85rem; color: #cfd8ea; }
+.prose table { width: 100%; border-collapse: collapse; font-size: .95rem; display: block; overflow-x: auto; }
+.prose th, .prose td { border: 1px solid var(--line); padding: .5rem .75rem; text-align: left; }
+.prose th { color: var(--fg); background: var(--bg-2); }
+.prose blockquote { border-left: 3px solid var(--accent); background: rgb(91 140 255 / .07); padding: .75rem 1rem; border-radius: 0 10px 10px 0; color: var(--fg); }
+.prose blockquote p { margin: 0; }
